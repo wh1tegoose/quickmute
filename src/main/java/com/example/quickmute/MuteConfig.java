@@ -19,10 +19,10 @@ public class MuteConfig {
 
     public static class MuteRule {
         public String type;          // "mute" или "ban"
-        public String number;        // "2.1"
+        public String number;        // "2.1", "3.1" и т.д.
         public String reason;        // Причина
-        public String duration;      // Значение по умолчанию ("1h", "perm" и т.д.)
-        public String durationLabel; // Отображение в меню ("1 час", "своё время / навсегда")
+        public String duration;      // Значение по умолчанию
+        public String durationLabel; // Отображение в меню
         public String command;       // Шаблон команды сервера
         public boolean customTime;   // true = открыть окно ручного ввода срока
 
@@ -78,8 +78,21 @@ public class MuteConfig {
 
         // --- ПРАВИЛА ДЛЯ БАНА (/ban ник) ---
         cfg.rules.add(new MuteRule("ban", "2.7", "Оскорбление администрации", "12h", "12 часов", "ban {player} {duration} {number} {reason}", false));
-        cfg.rules.add(new MuteRule("ban", "2.10", "Реклама сторонних ресурсов", "perm", "навсегда / свой срок", "ban {player} {duration} {number} {reason}", true));
+        cfg.rules.add(new MuteRule("ban", "2.10", "Реклама сторонних ресурсов", "perm", "свой срок / навсегда", "ban {player} {duration} {number} {reason}", true));
         cfg.rules.add(new MuteRule("ban", "2.11", "Распространение личных данных (доксинг)", "3d", "3 дня", "ban {player} {duration} {number} {reason}", false));
+        cfg.rules.add(new MuteRule("ban", "3.1", "Использование багов и недоработок сервера", "7d", "1-30 дней (свой срок)", "ban {player} {duration} {number} {reason}", true));
+        cfg.rules.add(new MuteRule("ban", "3.2", "Взаимодействие с читером (тим)", "14d", "14 дней", "ban {player} {duration} {number} {reason}", false));
+        cfg.rules.add(new MuteRule("ban", "3.3", "Намеренное причинение вреда проекту", "30d", "свой срок", "ban {player} {duration} {number} {reason}", true));
+        cfg.rules.add(new MuteRule("ban", "3.4", "Использование читов / запрещённого ПО", "30d", "30 дней", "ban {player} {duration} {number} {reason}", false));
+        cfg.rules.add(new MuteRule("ban", "3.4.1", "Признание в использовании запрещённого ПО", "14d", "14 дней", "ban {player} {duration} {number} {reason}", false));
+        cfg.rules.add(new MuteRule("ban", "3.5", "Передача или продажа аккаунта", "perm", "свой срок / бан IP", "ban {player} {duration} {number} {reason}", true));
+        cfg.rules.add(new MuteRule("ban", "3.6", "Постройка свастики и нацистской символики", "3d", "3 дня", "ban {player} {duration} {number} {reason}", false));
+        cfg.rules.add(new MuteRule("ban", "3.7", "Никнейм, нарушающий правила", "perm", "свой срок / навсегда", "ban {player} {duration} {number} {reason}", true));
+        cfg.rules.add(new MuteRule("ban", "3.8", "Попытка взлома аккаунтов", "perm", "свой срок / навсегда", "ban {player} {duration} {number} {reason}", true));
+        cfg.rules.add(new MuteRule("ban", "3.9", "Реклама сторонних проектов или читов", "perm", "свой срок / навсегда", "ban {player} {duration} {number} {reason}", true));
+        cfg.rules.add(new MuteRule("ban", "3.10", "Продажа/покупка за реальные деньги", "perm", "свой срок / навсегда", "ban {player} {duration} {number} {reason}", true));
+        cfg.rules.add(new MuteRule("ban", "3.11", "Выдача наказания без доказательств", "15m", "15 минут", "ban {player} {duration} {number} {reason}", false));
+        cfg.rules.add(new MuteRule("ban", "3.12", "Постройка лаг-механизмов", "15d", "15 дней", "ban {player} {duration} {number} {reason}", false));
 
         return cfg;
     }
