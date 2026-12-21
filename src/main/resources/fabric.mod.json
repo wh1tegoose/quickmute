@@ -1,0 +1,22 @@
+json
+{
+  "schemaVersion": 1,
+  "id": "quickmute",
+  "version": "${version}",
+  "name": "QuickMute Helper",
+  "description": "GUI помощник для быстрого мута по правилам сервера",
+  "authors": ["You"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.example.quickmute.QuickMuteClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "~26.1",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
