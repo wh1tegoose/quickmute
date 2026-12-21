@@ -1,9 +1,11 @@
 package com.example.quickmute;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
@@ -15,20 +17,25 @@ public class QuickMuteClient implements ClientModInitializer {
         CONFIG = MuteConfig.load();
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
-            dispatcher.register(ClientCommands.literal("mute")
-                    .then(ClientCommands.literal("reload")
-                            .executes(ctx -> {
-                                CONFIG = MuteConfig.load();
-                                ctx.getSource().sendFeedback(Component.literal("§a[QuickMute] Конфиг правил перезагружен!"));
-                                return 1;
-                            }))
-                    .then(ClientCommands.argument("player", StringArgumentType.word())
-                            .executes(ctx -> {
-                                String player = StringArgumentType.getString(ctx, "player");
-                                Minecraft client = ctx.getSource().getClient();
-                                client.execute(() -> client.setScreen(new MuteScreen(player, CONFIG)));
-                                return 1;
-                            })));
+            dispatcher.register(buildCommand("m"));
+            dispatcher.register(buildCommand("punish"));
         });
+    }
+
+    private LiteralArgumentBuilder<FabricClientCommandSource> buildCommand(String name) {
+        return ClientCommands.literal(name)
+                .then(ClientCommands.literal("reload")
+                        .executes(ctx -> {
+                            CONFIG = MuteConfig.load();
+                            ctx.getSource().sendFeedback(Component.literal("§a[QuickMute] Конфиг правил перезагружен!"));
+                            return 1;
+                        }))
+                .then(ClientCommands.argument("player", StringArgumentType.word())
+                        .executes(ctx -> {
+                            String player = StringArgumentType.getString(ctx, "player");
+                            Minecraft client = ctx.getSource().getClient();
+                            client.execute(() -> client.setScreen(new MuteScreen(player, CONFIG)));
+                            return 1;
+                        }));
     }
 }
