@@ -17,13 +17,13 @@ public class QuickMuteClient implements ClientModInitializer {
         CONFIG = MuteConfig.load();
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
-            dispatcher.register(buildCommand("m"));
-            dispatcher.register(buildCommand("punish"));
+            dispatcher.register(buildCommand("m", "mute"));
+            dispatcher.register(buildCommand("ban", "ban"));
         });
     }
 
-    private LiteralArgumentBuilder<FabricClientCommandSource> buildCommand(String name) {
-        return ClientCommands.literal(name)
+    private LiteralArgumentBuilder<FabricClientCommandSource> buildCommand(String literal, String mode) {
+        return ClientCommands.literal(literal)
                 .then(ClientCommands.literal("reload")
                         .executes(ctx -> {
                             CONFIG = MuteConfig.load();
@@ -34,7 +34,7 @@ public class QuickMuteClient implements ClientModInitializer {
                         .executes(ctx -> {
                             String player = StringArgumentType.getString(ctx, "player");
                             Minecraft client = ctx.getSource().getClient();
-                            client.execute(() -> client.setScreen(new MuteScreen(player, CONFIG)));
+                            client.execute(() -> client.setScreen(new MuteScreen(player, CONFIG, mode)));
                             return 1;
                         }));
     }
