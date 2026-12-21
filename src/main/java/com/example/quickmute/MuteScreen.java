@@ -1,7 +1,7 @@
 package com.example.quickmute;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -74,7 +74,7 @@ public class MuteScreen extends Screen {
                     .replace("{reason}", rule.reason)
                     .replace("{number}", rule.number);
 
-            client.player.displayClientMessage(Component.literal(feedback), false);
+            client.player.sendSystemMessage(Component.literal(feedback));
         }
     }
 
@@ -94,18 +94,18 @@ public class MuteScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         int panelWidth = 340;
         int panelHeight = 230;
         int left = (this.width - panelWidth) / 2;
         int top = (this.height - panelHeight) / 2;
 
         graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xCC141414);
-        graphics.renderOutline(left, top, panelWidth, panelHeight, 0xFF555555);
+        graphics.outline(left, top, panelWidth, panelHeight, 0xFF555555);
 
-        graphics.drawCenteredString(this.font, "§fВыдать мут игроку: §e" + targetPlayer, this.width / 2, top + 12, 0xFFFFFF);
+        graphics.centeredText(this.font, "§fВыдать мут игроку: §e" + targetPlayer, this.width / 2, top + 12, 0xFFFFFFFF);
 
-        super.render(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override
