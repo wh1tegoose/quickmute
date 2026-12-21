@@ -3,10 +3,10 @@ package com.example.quickmute;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
 public class MuteScreen extends Screen {
     private final String targetPlayer;
     private final MuteConfig config;
-    private final String mode; // "mute" или "ban"
+    private final String mode;
 
     private String searchQuery = "";
     private EditBox searchBox;
@@ -24,7 +24,6 @@ public class MuteScreen extends Screen {
     private int currentPage = 0;
     private static final int ITEMS_PER_PAGE = 6;
 
-    // Окно ручного ввода срока
     private MuteConfig.MuteRule customRule = null;
     private EditBox durationInput;
 
@@ -71,7 +70,6 @@ public class MuteScreen extends Screen {
         int left = (this.width - panelWidth) / 2;
         int top = (this.height - panelHeight) / 2;
 
-        // --- РЕЖИМ РУЧНОГО ВВОДА СРОКА ---
         if (customRule != null) {
             this.durationInput = new EditBox(this.font, left + 40, top + 112, panelWidth - 80, 22, Component.literal("Срок"));
             this.durationInput.setMaxLength(32);
@@ -79,7 +77,6 @@ public class MuteScreen extends Screen {
             this.addRenderableWidget(this.durationInput);
             this.setInitialFocus(this.durationInput);
 
-            // Быстрые кнопки срока в 1 клик
             String[] presets = {"1d", "3d", "7d", "14d", "30d", "perm"};
             int presetGap = 6;
             int presetWidth = (panelWidth - 80 - presetGap * (presets.length - 1)) / presets.length;
@@ -91,7 +88,6 @@ public class MuteScreen extends Screen {
                 }));
             }
 
-            // Кнопка подтверждения и кнопка возврата
             this.addRenderableWidget(new NeonNavButton(left + 40, top + 182, 160, 24, "Выдать наказание", true, getAccentColor(), () -> {
                 String entered = this.durationInput.getValue().trim();
                 if (!entered.isEmpty()) {
@@ -107,7 +103,6 @@ public class MuteScreen extends Screen {
             return;
         }
 
-        // --- РЕЖИМ СПИСКА ПРАВИЛ С ПОИСКОМ И СТРАНИЦАМИ ---
         this.searchBox = new EditBox(this.font, left + 16, top + 38, panelWidth - 32, 20, Component.literal("Поиск"));
         this.searchBox.setMaxLength(48);
         this.searchBox.setHint(Component.literal("§8Поиск по номеру или причине (например: 2.4 или чит)..."));
@@ -248,3 +243,7 @@ public class MuteScreen extends Screen {
         int panelHeight = 292;
         int left = (this.width - panelWidth) / 2;
         int top = (this.height - panelHeight) / 2;
+        int accent = getAccentColor();
+
+        graphics.fill(left - 2, top - 2, left + panelWidth + 2, top + panelHeight + 2, (accent & 0x00FFFFFF) | 0x22000000);
+        graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xE6121318);
