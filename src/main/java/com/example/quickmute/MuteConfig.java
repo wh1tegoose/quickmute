@@ -14,8 +14,7 @@ public class MuteConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir().resolve("quickmute.json");
 
-    public String serverMuteCommand = "tempmute {player} {duration} {reason}";
-    public String localChatFormat = "§a[QuickMute] §fВы замутили §e{player} §fна §c{durationLabel} §fпо причине: §6{reason}";
+    public String localChatFormat = "§a[QuickMute] §fВы наказали §e{player} §fна §c{durationLabel} §fпо пункту §e{number} §7({reason})";
     public List<MuteRule> rules = new ArrayList<>();
 
     public static class MuteRule {
@@ -23,12 +22,14 @@ public class MuteConfig {
         public String reason;
         public String duration;
         public String durationLabel;
+        public String command;
 
-        public MuteRule(String number, String reason, String duration, String durationLabel) {
+        public MuteRule(String number, String reason, String duration, String durationLabel, String command) {
             this.number = number;
             this.reason = reason;
             this.duration = duration;
             this.durationLabel = durationLabel;
+            this.command = command;
         }
     }
 
@@ -56,11 +57,21 @@ public class MuteConfig {
 
     private static MuteConfig createDefault() {
         MuteConfig cfg = new MuteConfig();
-        cfg.rules.add(new MuteRule("1", "Флуд / Спам", "30m", "30 минут"));
-        cfg.rules.add(new MuteRule("2", "Капс в чате", "15m", "15 минут"));
-        cfg.rules.add(new MuteRule("3", "Попрошайничество", "1h", "1 час"));
-        cfg.rules.add(new MuteRule("4", "Реклама сторонних ресурсов", "1d", "1 день"));
-        cfg.rules.add(new MuteRule("5", "Оскорбление игроков", "2h", "2 часа"));
+        cfg.rules.add(new MuteRule("2.1", "Флуд / спам / CAPS", "1h", "1 час (мут)", "mute {player} {duration} {number} {reason}"));
+        cfg.rules.add(new MuteRule("2.2", "Нецензурная лексика / завуал. мат", "2h", "2 часа (мут)", "mute {player} {duration} {number} {reason}"));
+        cfg.rules.add(new MuteRule("2.3", "Оскорбление игрока / угрозы", "2h", "2 часа (мут)", "mute {player} {duration} {number} {reason}"));
+        cfg.rules.add(new MuteRule("2.4", "Оскорбление / упоминание родных", "5h", "5 часов (мут)", "mute {player} {duration} {number} {reason}"));
+        cfg.rules.add(new MuteRule("2.5", "Разжигание межнациональной розни", "4h", "4 часа (мут)", "mute {player} {duration} {number} {reason}"));
+        cfg.rules.add(new MuteRule("2.6", "Организация флуда", "30m", "30 минут (мут)", "mute {player} {duration} {number} {reason}"));
+        cfg.rules.add(new MuteRule("2.7", "Оскорбление администрации", "12h", "12 часов (бан)", "ban {player} {duration} {number} {reason}"));
+        cfg.rules.add(new MuteRule("2.8", "Упоминание сторонних проектов", "3h", "3 часа (мут)", "mute {player} {duration} {number} {reason}"));
+        cfg.rules.add(new MuteRule("2.9", "Попрошайничество", "1h", "1 час (мут)", "mute {player} {duration} {number} {reason}"));
+        cfg.rules.add(new MuteRule("2.10", "Реклама сторонних ресурсов", "perm", "навсегда (бан)", "ban {player} {number} {reason}"));
+        cfg.rules.add(new MuteRule("2.11", "Распространение личных данных (доксинг)", "3d", "3 дня (бан)", "ban {player} {duration} {number} {reason}"));
+        cfg.rules.add(new MuteRule("2.12", "Провокация / призывы к нарушению", "2h", "2 часа (мут)", "mute {player} {duration} {number} {reason}"));
+        cfg.rules.add(new MuteRule("2.13", "Выдача себя за администрацию", "4h", "4 часа (мут)", "mute {player} {duration} {number} {reason}"));
+        cfg.rules.add(new MuteRule("2.14", "Продажа за реальные деньги", "4h", "4 часа (мут)", "mute {player} {duration} {number} {reason}"));
+        cfg.rules.add(new MuteRule("2.15", "Обход наказания (твинк)", "3h", "3 часа (мут)", "mute {player} {duration} {number} {reason}"));
         return cfg;
     }
 }
