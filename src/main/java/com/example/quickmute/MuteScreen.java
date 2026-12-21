@@ -12,7 +12,7 @@ public class MuteScreen extends Screen {
     private int scrollOffset = 0;
 
     public MuteScreen(String targetPlayer, MuteConfig config) {
-        super(Component.literal("Мут игрока: " + targetPlayer));
+        super(Component.literal("Наказание игрока: " + targetPlayer));
         this.targetPlayer = targetPlayer;
         this.config = config;
     }
@@ -25,7 +25,7 @@ public class MuteScreen extends Screen {
     private void rebuildButtons() {
         this.clearWidgets();
 
-        int panelWidth = 340;
+        int panelWidth = 360;
         int panelHeight = 230;
         int left = (this.width - panelWidth) / 2;
         int top = (this.height - panelHeight) / 2;
@@ -57,7 +57,11 @@ public class MuteScreen extends Screen {
         this.onClose();
 
         if (client.player != null && client.getConnection() != null) {
-            String cmd = config.serverMuteCommand
+            String template = (rule.command != null && !rule.command.isEmpty())
+                    ? rule.command
+                    : "mute {player} {duration} {number} {reason}";
+
+            String cmd = template
                     .replace("{player}", targetPlayer)
                     .replace("{duration}", rule.duration)
                     .replace("{reason}", rule.reason)
@@ -95,7 +99,7 @@ public class MuteScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        int panelWidth = 340;
+        int panelWidth = 360;
         int panelHeight = 230;
         int left = (this.width - panelWidth) / 2;
         int top = (this.height - panelHeight) / 2;
@@ -103,7 +107,7 @@ public class MuteScreen extends Screen {
         graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xCC141414);
         graphics.outline(left, top, panelWidth, panelHeight, 0xFF555555);
 
-        graphics.centeredText(this.font, "§fВыдать мут игроку: §e" + targetPlayer, this.width / 2, top + 12, 0xFFFFFFFF);
+        graphics.centeredText(this.font, "§fВыдать наказание игроку: §e" + targetPlayer, this.width / 2, top + 12, 0xFFFFFFFF);
 
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
