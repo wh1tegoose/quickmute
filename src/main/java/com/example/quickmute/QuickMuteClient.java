@@ -2,7 +2,7 @@ package com.example.quickmute;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -15,14 +15,14 @@ public class QuickMuteClient implements ClientModInitializer {
         CONFIG = MuteConfig.load();
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
-            dispatcher.register(ClientCommandManager.literal("mute")
-                    .then(ClientCommandManager.literal("reload")
+            dispatcher.register(ClientCommands.literal("mute")
+                    .then(ClientCommands.literal("reload")
                             .executes(ctx -> {
                                 CONFIG = MuteConfig.load();
                                 ctx.getSource().sendFeedback(Component.literal("§a[QuickMute] Конфиг правил перезагружен!"));
                                 return 1;
                             }))
-                    .then(ClientCommandManager.argument("player", StringArgumentType.word())
+                    .then(ClientCommands.argument("player", StringArgumentType.word())
                             .executes(ctx -> {
                                 String player = StringArgumentType.getString(ctx, "player");
                                 Minecraft client = ctx.getSource().getClient();
