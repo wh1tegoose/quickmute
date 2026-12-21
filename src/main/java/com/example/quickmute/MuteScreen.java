@@ -146,7 +146,6 @@ public class MuteScreen extends Screen {
 
         addCardsAndNav(left, top, panelWidth, panelHeight);
     }
-
     private void addCardsAndNav(int left, int top, int panelWidth, int panelHeight) {
         List<MuteConfig.MuteRule> filtered = getFilteredRules();
         int totalPages = Math.max(1, (int) Math.ceil((double) filtered.size() / ITEMS_PER_PAGE));
@@ -247,3 +246,142 @@ public class MuteScreen extends Screen {
 
         graphics.fill(left - 2, top - 2, left + panelWidth + 2, top + panelHeight + 2, (accent & 0x00FFFFFF) | 0x22000000);
         graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xE6121318);
+        graphics.outline(left, top, panelWidth, panelHeight, (accent & 0x00FFFFFF) | 0xAA000000);
+
+        graphics.fill(left + 1, top + 1, left + panelWidth - 1, top + 30, 0xFF191B22);
+        graphics.fill(left + 1, top + 30, left + panelWidth - 1, top + 31, accent);
+
+        if (customRule != null) {
+            String badge = isBanMode() ? "§c[БАН]" : "§6[МУТ]";
+            graphics.centeredText(this.font, badge + " §fНаказание игрока: §e" + targetPlayer, this.width / 2, top + 11, 0xFFFFFFFF);
+            graphics.centeredText(this.font, "§7Пункт §f" + customRule.number + " §8— §f" + customRule.reason, this.width / 2, top + 52, 0xFFFFFFFF);
+            graphics.centeredText(this.font, "§7Укажите срок (нажмите кнопку ниже или введите вручную):", this.width / 2, top + 92, 0xFFFFFFFF);
+        } else {
+            String badge = isBanMode() ? "§c[БАН]" : "§6[МУТ]";
+            graphics.centeredText(this.font, badge + " §fВыбор наказания для §e" + targetPlayer, this.width / 2, top + 11, 0xFFFFFFFF);
+
+            List<MuteConfig.MuteRule> filtered = getFilteredRules();
+            if (filtered.isEmpty()) {
+                graphics.centeredText(this.font, "§7Ничего не найдено по запросу «§f" + searchQuery + "§7»", this.width / 2, top + 135, 0xFFFFFFFF);
+            }
+
+            int totalPages = Math.max(1, (int) Math.ceil((double) filtered.size() / ITEMS_PER_PAGE));
+            String pageText = "§7Стр. §f" + (currentPage + 1) + " §7/ §f" + totalPages;
+            graphics.centeredText(this.font, pageText, this.width / 2, top + panelHeight - 48, 0xFFFFFFFF);
+        }
+
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    private class RuleCardWidget extends AbstractWidget {
+        private final MuteConfig.MuteRule rule;
+        private final int accent;
+        private final int accentSoft;
+        private final Runnable onPress;
+
+        public RuleCardWidget(int x, int y, int width, int height, MuteConfig.MuteRule rule, int accent, int accentSoft, Runnable onPress) {
+            super(x, y, width, height, Component.literal(rule.reason));
+            this.rule = rule;
+            this.accent = accent;
+            this.accentSoft = accentSoft;
+            this.onPress = onPress;
+        }
+
+        @Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+            boolean hovered = this.isHovered();
+            int shift = hovered ? 3 : 0;
+            int x = this.getX() + shift;
+            int y = this.getY();
+            int w = this.getWidth() - shift;
+            int h = this.getHeight();
+
+            int bg = hovered ? 0xFF232631 : 0xFF191B22;
+            int border = hovered ? accent : 0xFF2E3240;
+
+            graphics.fill(x, y, x + w, y + h, bg);
+            graphics.outline(x, y, w, h, border);
+            graphics.fill(x, y, x + 3, y + h, accent);
+
+            String numText = rule.number;
+            int numWidth = Math.max(28, font.width(numText) + 8);
+            graphics.fill(x + 7, y + 4, x + 7 + numWidth, y + h - 4, accentSoft);
+            graphics.centeredText(font, numText, x + 7 + numWidth / 2, y + 8, accent);
+
+            String durText = rule.durationLabel;
+            int durWidth = font.width(durText) + 10;
+            int durX = x + w - durWidth - 6;
+            graphics.fill(durX, y + 4, durX + durWidth, y + h - 4, 0xFF121318);
+            graphics.outline(durX, y + 4, durWidth, h - 8, hovered ? accent : 0xFF3A3E4E);
+            graphics.centeredText(font, durText, durX + durWidth / 2, y + 8, hovered ? 0xFFFFFFFF : 0xFFCCCCCC);
+
+            int textStartX = x + 13 + numWidth;
+            int maxReasonWidth = durX - textStartX - 6;
+            String reason = rule.reason;
+            if (font.width(reason) > maxReasonWidth && maxReasonWidth > 15) {
+                while (font.width(reason + "...") > maxReasonWidth && reason.length() > 1) {
+                    reason = reason.substring(0, reason.length() - 1);
+                }
+                reason = reason + "...";
+            }
+            graphics.text(font, reason, textStartX, y + 8, hovered ? 0xFFFFFFFF : 0xFFE0E0E0, false);
+        }
+
+        @Override
+        public void onClick(MouseButtonEvent event, boolean doubleClick) {
+            this.onPress.run();
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+        }
+    }
+
+    private class NeonNavButton extends AbstractWidget {
+        private final String label;
+        private final boolean enabled;
+        private final int accent;
+        private final Runnable onPress;
+
+        public NeonNavButton(int x, int y, int width, int height, String label, boolean enabled, int accent, Runnable onPress) {
+            super(x, y, width, height, Component.literal(label));
+            this.label = label;
+            this.enabled = enabled;
+            this.accent = accent;
+            this.onPress = onPress;
+        }
+
+        @Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+            boolean hovered = this.enabled && this.isHovered();
+            int x = this.getX();
+            int y = this.getY();
+            int w = this.getWidth();
+            int h = this.getHeight();
+
+            int bg = !this.enabled ? 0xFF14151A : (hovered ? 0xFF262936 : 0xFF1B1D26);
+            int border = !this.enabled ? 0xFF23252E : (hovered ? accent : 0xFF383C4D);
+            int textColor = !this.enabled ? 0xFF555866 : (hovered ? 0xFFFFFFFF : 0xFFD8D8E0);
+
+            graphics.fill(x, y, x + w, y + h, bg);
+            graphics.outline(x, y, w, h, border);
+            graphics.centeredText(font, label, x + w / 2, y + (h - 8) / 2, textColor);
+        }
+
+        @Override
+        public void onClick(MouseButtonEvent event, boolean doubleClick) {
+            if (this.enabled) {
+                this.onPress.run();
+            }
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+        }
+    }
+}
