@@ -1,4 +1,3 @@
-java
 package com.example.quickmute;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
