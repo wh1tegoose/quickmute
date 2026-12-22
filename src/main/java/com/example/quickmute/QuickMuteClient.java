@@ -19,7 +19,14 @@ public class QuickMuteClient implements ClientModInitializer {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(buildCommand("m", "mute"));
             dispatcher.register(buildCommand("ban", "ban"));
+            dispatcher.register(ClientCommands.literal("rules")
+                    .executes(ctx -> {
+                        Minecraft client = ctx.getSource().getClient();
+                        client.execute(() -> client.setScreen(new RulesManagerScreen(CONFIG)));
+                        return 1;
+                    }));
         });
+
     }
 
     private LiteralArgumentBuilder<FabricClientCommandSource> buildCommand(String literal, String mode) {
