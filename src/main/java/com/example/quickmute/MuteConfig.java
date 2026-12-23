@@ -17,6 +17,7 @@ public class MuteConfig {
     public String localChatFormat = "§a[QuickMute] §fВы наказали §e{player} §fна §c{durationLabel} §fпо пункту §e{number} §7({reason})";
     public String accentTheme = "purple"; // "purple", "cyan", "green"
     public List<MuteRule> rules = new ArrayList<>();
+    public List<MacroBind> binds = new ArrayList<>();
 
     public static class MuteRule {
         public String type;          // "mute" или "ban"
@@ -38,12 +39,23 @@ public class MuteConfig {
         }
     }
 
+    public static class MacroBind {
+        public String title;   // Название кнопки
+        public String command; // Команда, например: unmute {player}
+
+        public MacroBind(String title, String command) {
+            this.title = title;
+            this.command = command;
+        }
+    }
+
     public static MuteConfig load() {
         if (Files.exists(CONFIG_PATH)) {
             try {
                 MuteConfig loaded = GSON.fromJson(Files.readString(CONFIG_PATH), MuteConfig.class);
                 if (loaded != null) {
                     if (loaded.rules == null) loaded.rules = new ArrayList<>();
+                    if (loaded.binds == null || loaded.binds.isEmpty()) loaded.binds = defaultBinds();
                     if (loaded.accentTheme == null || loaded.accentTheme.isEmpty()) loaded.accentTheme = "purple";
                     if (loaded.localChatFormat == null) {
                         loaded.localChatFormat = "§a[QuickMute] §fВы наказали §e{player} §fна §c{durationLabel} §fпо пункту §e{number} §7({reason})";
@@ -73,11 +85,22 @@ public class MuteConfig {
         this.localChatFormat = def.localChatFormat;
         this.accentTheme = def.accentTheme;
         this.rules = def.rules;
+        this.binds = def.binds;
         save();
+    }
+
+    private static List<MacroBind> defaultBinds() {
+        List<MacroBind> list = new ArrayList<>();
+        list.add(new MacroBind("Размут", "unmute {player}"));
+        list.add(new MacroBind("Разбан", "unban {player}"));
+        list.add(new MacroBind("Вызов на проверку", "helpop Проверка игрока {player}"));
+        list.add(new MacroBind("Предупреждение", "msg {player} Соблюдайте правила чата."));
+        return list;
     }
 
     private static MuteConfig createDefault() {
         MuteConfig cfg = new MuteConfig();
+        cfg.binds = defaultBinds();
 
         // --- ПРАВИЛА ДЛЯ МУТА (/m ник) ---
         cfg.rules.add(new MuteRule("mute", "2.1", "Флуд / спам / CAPS", "1h", "1 час", "mute {player} {duration} {number} {reason}", false));
