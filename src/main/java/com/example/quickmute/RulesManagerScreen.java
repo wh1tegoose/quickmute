@@ -19,7 +19,20 @@ public class RulesManagerScreen extends Screen {
     private String typeFilter = "all"; // "all", "mute", "ban"
     private EditBox searchBox;
     private int currentPage = 0;
+
+    private static final int PANEL_WIDTH = 496;
+    private static final int PANEL_HEIGHT = 304;
+    private static final int SIDEBAR_WIDTH = 116;
     private static final int ITEMS_PER_PAGE = 6;
+
+    // Цвета в стиле скриншота (фиолетовый сайдбар + тёмный контент)
+    private static final int SIDEBAR_BG = 0xFF6D28D9;
+    private static final int SIDEBAR_HEADER_BG = 0xFF5B21B6;
+    private static final int SIDEBAR_ACTIVE_BG = 0xFF8B5CF6;
+    private static final int SIDEBAR_BORDER = 0xFFA78BFA;
+    private static final int CONTENT_BG = 0xF012101A;
+    private static final int TOPBAR_BG = 0xFF1A1625;
+    private static final int PANEL_BORDER = 0xCC7C3AED;
 
     public RulesManagerScreen(MuteConfig config) {
         super(Component.literal("Управление правилами"));
@@ -49,15 +62,31 @@ public class RulesManagerScreen extends Screen {
 
         this.clearWidgets();
 
-        int panelWidth = 440;
-        int panelHeight = 296;
-        int left = (this.width - panelWidth) / 2;
-        int top = (this.height - panelHeight) / 2;
+        int left = (this.width - PANEL_WIDTH) / 2;
+        int top = (this.height - PANEL_HEIGHT) / 2;
+        int contentLeft = left + SIDEBAR_WIDTH;
+        int contentWidth = PANEL_WIDTH - SIDEBAR_WIDTH;
 
-        // Поисковик
-        this.searchBox = new EditBox(this.font, left + 16, top + 36, panelWidth - 130, 20, Component.literal("Поиск"));
+        // Левый сайдбар: пока только активное отделение "Правила"
+        this.addRenderableWidget(new SidebarTabButton(
+                left + 8, top + 72, SIDEBAR_WIDTH - 16, 24,
+                "Правила", true, () -> {
+            typeFilter = "all";
+            currentPage = 0;
+            rebuildUI();
+        }));
+
+        // Кнопка закрытия "X" в правом верхнем углу
+        this.addRenderableWidget(new SimpleButton(
+                left + PANEL_WIDTH - 26, top + 6, 20, 18,
+                "X", true, 0xFFF43F5E, this::onClose
+        ));
+
+        // Поиск + кнопка "+ Добавить"
+        int searchWidth = contentWidth - 122;
+        this.searchBox = new EditBox(this.font, contentLeft + 14, top + 38, searchWidth, 20, Component.literal("Поиск"));
         this.searchBox.setMaxLength(48);
-        this.searchBox.setHint(Component.literal("§8Поиск по номеру, причине или типу..."));
+        this.searchBox.setHint(Component.literal("§8Поиск по пункту, причине или типу..."));
         this.searchBox.setValue(prevQuery);
         this.searchBox.setResponder(text -> {
             this.searchQuery = text;
@@ -70,31 +99,36 @@ public class RulesManagerScreen extends Screen {
             this.searchBox.setFocused(true);
         }
 
-        // Кнопка "+ Добавить"
-        this.addRenderableWidget(new SimpleButton(left + panelWidth - 106, top + 36, 90, 20, "+ Добавить", true, 0xFF4ADE80, () -> {
+        this.addRenderableWidget(new SimpleButton(
+                contentLeft + contentWidth - 102, top + 38, 88, 20,
+                "+ Добавить", true, 0xFF4ADE80, () -> {
             MuteConfig.MuteRule newRule = new MuteConfig.MuteRule(
                     "ban".equals(typeFilter) ? "ban" : "mute",
-                    "", "", "1h", "1 час", "", false
+                    "", "", "1h", "1 час",
+                    "ban".equals(typeFilter)
+                            ? "ban {player} {duration} {number} {reason}"
+                            : "mute {player} {duration} {number} {reason}",
+                    false
             );
             Minecraft.getInstance().setScreen(new RuleEditScreen(this, config, newRule, true));
         }));
 
         // Фильтры типа (ВСЕ / МУТ / БАН)
-        int filterY = top + 60;
-        this.addRenderableWidget(new SimpleButton(left + 16, filterY, 64, 18, "ВСЕ", true,
-                "all".equals(typeFilter) ? 0xFF60A5FA : 0xFF555566, () -> {
+        int filterY = top + 64;
+        this.addRenderableWidget(new SimpleButton(contentLeft + 14, filterY, 62, 18, "ВСЕ", true,
+                "all".equals(typeFilter) ? 0xFFA78BFA : 0xFF4B4563, () -> {
             typeFilter = "all";
             currentPage = 0;
             rebuildUI();
         }));
-        this.addRenderableWidget(new SimpleButton(left + 86, filterY, 64, 18, "МУТ", true,
-                "mute".equals(typeFilter) ? 0xFFFFA726 : 0xFF555566, () -> {
+        this.addRenderableWidget(new SimpleButton(contentLeft + 82, filterY, 62, 18, "МУТ", true,
+                "mute".equals(typeFilter) ? 0xFFFFA726 : 0xFF4B4563, () -> {
             typeFilter = "mute";
             currentPage = 0;
             rebuildUI();
         }));
-        this.addRenderableWidget(new SimpleButton(left + 156, filterY, 64, 18, "БАН", true,
-                "ban".equals(typeFilter) ? 0xFFFF4D4D : 0xFF555566, () -> {
+        this.addRenderableWidget(new SimpleButton(contentLeft + 150, filterY, 62, 18, "БАН", true,
+                "ban".equals(typeFilter) ? 0xFFFF4D4D : 0xFF4B4563, () -> {
             typeFilter = "ban";
             currentPage = 0;
             rebuildUI();
@@ -106,31 +140,41 @@ public class RulesManagerScreen extends Screen {
         if (currentPage >= totalPages) currentPage = totalPages - 1;
         if (currentPage < 0) currentPage = 0;
 
-        int listTop = top + 84;
-        int rowHeight = 24;
+        int listTop = top + 90;
+        int rowHeight = 25;
         int spacing = 4;
         int startIndex = currentPage * ITEMS_PER_PAGE;
 
         for (int i = 0; i < ITEMS_PER_PAGE; i++) {
             int idx = startIndex + i;
             if (idx >= filtered.size()) break;
+
             MuteConfig.MuteRule rule = filtered.get(idx);
             int y = listTop + i * (rowHeight + spacing);
-            int accent = "ban".equalsIgnoreCase(rule.type) ? 0xFFFF4D4D : 0xFFFFA726;
+            boolean isBan = "ban".equalsIgnoreCase(rule.type);
+            int accent = isBan ? 0xFFFF4D4D : 0xFFFFA726;
 
-            String num = rule.number != null ? rule.number : "?";
+            String tag = isBan ? "[БАН] " : "[МУТ] ";
+            String num = rule.number != null && !rule.number.isEmpty() ? rule.number : "?";
             String rsn = rule.reason != null ? rule.reason : "";
-            String dur = rule.durationLabel != null ? rule.durationLabel : "";
-            String title = num + " — " + rsn + " (" + dur + ")";
-            if (title.length() > 48) title = title.substring(0, 45) + "...";
+            String dur = rule.durationLabel != null && !rule.durationLabel.isEmpty() ? rule.durationLabel : (rule.duration != null ? rule.duration : "");
+            String customBadge = rule.customTime ? " • свой срок" : "";
 
-            // Клик по самой строке открывает редактирование
-            this.addRenderableWidget(new SimpleButton(left + 16, y, panelWidth - 96, rowHeight, title, true, accent, () -> {
-                Minecraft.getInstance().setScreen(new RuleEditScreen(this, config, rule, false));
-            }));
+            String title = tag + num + " — " + rsn + " (" + dur + customBadge + ")";
+            if (title.length() > 54) {
+                title = title.substring(0, 51) + "...";
+            }
+
+            // Клик по карточке открывает RuleEditScreen
+            this.addRenderableWidget(new RuleRowButton(
+                    contentLeft + 14, y, contentWidth - 88, rowHeight,
+                    title, accent, () -> Minecraft.getInstance().setScreen(new RuleEditScreen(this, config, rule, false))
+            ));
 
             // Кнопка удаления
-            this.addRenderableWidget(new SimpleButton(left + panelWidth - 74, y, 58, rowHeight, "Удалить", true, 0xFFFF5555, () -> {
+            this.addRenderableWidget(new SimpleButton(
+                    contentLeft + contentWidth - 68, y, 54, rowHeight,
+                    "Удалить", true, 0xFFFF5555, () -> {
                 config.rules.remove(rule);
                 config.save();
                 QuickMuteClient.CONFIG = config;
@@ -139,34 +183,58 @@ public class RulesManagerScreen extends Screen {
         }
 
         // Навигация снизу
-        int navY = top + panelHeight - 36;
-        this.addRenderableWidget(new SimpleButton(left + 16, navY, 80, 20, "< Назад", currentPage > 0, 0xFF60A5FA, () -> {
+        int navY = top + PANEL_HEIGHT - 34;
+        this.addRenderableWidget(new SimpleButton(contentLeft + 14, navY, 78, 20, "< Назад", currentPage > 0, 0xFFA78BFA, () -> {
             if (currentPage > 0) {
                 currentPage--;
                 rebuildUI();
             }
         }));
-        this.addRenderableWidget(new SimpleButton(left + panelWidth - 96, navY, 80, 20, "Вперёд >", currentPage < totalPages - 1, 0xFF60A5FA, () -> {
+        this.addRenderableWidget(new SimpleButton(contentLeft + contentWidth - 92, navY, 78, 20, "Вперёд >", currentPage < totalPages - 1, 0xFFA78BFA, () -> {
             if (currentPage < totalPages - 1) {
                 currentPage++;
                 rebuildUI();
             }
         }));
-        this.addRenderableWidget(new SimpleButton(left + panelWidth / 2 - 50, navY, 100, 20, "Закрыть", true, 0xFF777788, this::onClose));
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        int panelWidth = 440;
-        int panelHeight = 296;
-        int left = (this.width - panelWidth) / 2;
-        int top = (this.height - panelHeight) / 2;
+        int left = (this.width - PANEL_WIDTH) / 2;
+        int top = (this.height - PANEL_HEIGHT) / 2;
+        int contentLeft = left + SIDEBAR_WIDTH;
+        int contentWidth = PANEL_WIDTH - SIDEBAR_WIDTH;
 
-        graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xE6121318);
-        graphics.outline(left, top, panelWidth, panelHeight, 0xAA60A5FA);
-        graphics.fill(left + 1, top + 1, left + panelWidth - 1, top + 28, 0xFF191B22);
-        graphics.centeredText(this.font, "§b[QuickMute] §fВсе правила (" + getFilteredRules().size() + " / " + config.rules.size() + ")",
-                this.width / 2, top + 10, 0xFFFFFFFF);
+        // Внешняя рамка и фон
+        graphics.fill(left - 2, top - 2, left + PANEL_WIDTH + 2, top + PANEL_HEIGHT + 2, 0x447C3AED);
+        graphics.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, CONTENT_BG);
+        graphics.outline(left, top, PANEL_WIDTH, PANEL_HEIGHT, PANEL_BORDER);
+
+        // Левый сайдбар
+        graphics.fill(left + 1, top + 1, contentLeft, top + PANEL_HEIGHT - 1, SIDEBAR_BG);
+        graphics.fill(left + 1, top + 1, contentLeft, top + 58, SIDEBAR_HEADER_BG);
+        graphics.fill(contentLeft, top + 1, contentLeft + 1, top + PANEL_HEIGHT - 1, SIDEBAR_BORDER);
+
+        graphics.centeredText(this.font, "§f§lQuickMute", left + SIDEBAR_WIDTH / 2, top + 16, 0xFFFFFFFF);
+        graphics.centeredText(this.font, "§dВерсия 1.0.8", left + SIDEBAR_WIDTH / 2, top + 32, 0xFFE9D5FF);
+
+        // Верхняя панель контента
+        graphics.fill(contentLeft + 1, top + 1, left + PANEL_WIDTH - 1, top + 30, TOPBAR_BG);
+        graphics.fill(contentLeft + 1, top + 30, left + PANEL_WIDTH - 1, top + 31, 0xFF3B2F54);
+
+        List<MuteConfig.MuteRule> filtered = getFilteredRules();
+        graphics.text(this.font, "§fПравила", contentLeft + 14, top + 11, 0xFFFFFFFF, false);
+        graphics.text(this.font, "§7Показано: §f" + filtered.size() + " §7/ §f" + config.rules.size(),
+                contentLeft + 84, top + 11, 0xFFCCCCCC, false);
+
+        if (filtered.isEmpty()) {
+            graphics.centeredText(this.font, "§7Правила по текущему фильтру не найдены",
+                    contentLeft + contentWidth / 2, top + 165, 0xFFAAAAAA);
+        }
+
+        int totalPages = Math.max(1, (int) Math.ceil((double) filtered.size() / ITEMS_PER_PAGE));
+        graphics.centeredText(this.font, "§7Стр. §f" + (currentPage + 1) + " §7/ §f" + totalPages,
+                contentLeft + contentWidth / 2, top + PANEL_HEIGHT - 28, 0xFFDDDDDD);
 
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
@@ -174,6 +242,74 @@ public class RulesManagerScreen extends Screen {
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    private static class SidebarTabButton extends AbstractWidget {
+        private final String label;
+        private final boolean active;
+        private final Runnable onPress;
+
+        public SidebarTabButton(int x, int y, int width, int height, String label, boolean active, Runnable onPress) {
+            super(x, y, width, height, Component.literal(label));
+            this.label = label;
+            this.active = active;
+            this.onPress = onPress;
+        }
+
+        @Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+            int bg = active ? SIDEBAR_ACTIVE_BG : (this.isHovered() ? 0xFF7C3AED : SIDEBAR_BG);
+            graphics.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), bg);
+            if (active) {
+                graphics.fill(getX(), getY(), getX() + 3, getY() + getHeight(), 0xFFFFFFFF);
+                graphics.outline(getX(), getY(), getWidth(), getHeight(), SIDEBAR_BORDER);
+            }
+            graphics.text(Minecraft.getInstance().font, "≡ " + label, getX() + 10, getY() + (getHeight() - 8) / 2, 0xFFFFFFFF, false);
+        }
+
+        @Override
+        public void onClick(MouseButtonEvent event, boolean doubleClick) {
+            this.onPress.run();
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+        }
+    }
+
+    private static class RuleRowButton extends AbstractWidget {
+        private final String label;
+        private final int accent;
+        private final Runnable onPress;
+
+        public RuleRowButton(int x, int y, int width, int height, String label, int accent, Runnable onPress) {
+            super(x, y, width, height, Component.literal(label));
+            this.label = label;
+            this.accent = accent;
+            this.onPress = onPress;
+        }
+
+        @Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+            boolean hovered = this.isHovered();
+            int bg = hovered ? 0xFF282238 : 0xFF1B1726;
+            int border = hovered ? accent : 0xFF3A3250;
+
+            graphics.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), bg);
+            graphics.outline(getX(), getY(), getWidth(), getHeight(), border);
+            graphics.fill(getX(), getY(), getX() + 3, getY() + getHeight(), accent);
+            graphics.text(Minecraft.getInstance().font, label, getX() + 9, getY() + (getHeight() - 8) / 2,
+                    hovered ? 0xFFFFFFFF : 0xFFE2E0EC, false);
+        }
+
+        @Override
+        public void onClick(MouseButtonEvent event, boolean doubleClick) {
+            this.onPress.run();
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+        }
     }
 
     static class SimpleButton extends AbstractWidget {
@@ -193,9 +329,9 @@ public class RulesManagerScreen extends Screen {
         @Override
         protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             boolean hovered = this.enabled && this.isHovered();
-            int bg = !this.enabled ? 0xFF14151A : (hovered ? 0xFF262936 : 0xFF181B26);
-            int border = !this.enabled ? 0xFF23252E : (hovered ? accent : 0xFF383C4D);
-            int textColor = !this.enabled ? 0xFF555866 : (hovered ? 0xFFFFFFFF : 0xFFDDDDDD);
+            int bg = !this.enabled ? 0xFF14121B : (hovered ? 0xFF2D2540 : 0xFF1B1726);
+            int border = !this.enabled ? 0xFF252133 : (hovered ? accent : 0xFF3F3757);
+            int textColor = !this.enabled ? 0xFF5D5770 : (hovered ? 0xFFFFFFFF : 0xFFDDDDDD);
 
             graphics.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), bg);
             graphics.outline(getX(), getY(), getWidth(), getHeight(), border);
