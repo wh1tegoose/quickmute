@@ -146,6 +146,7 @@ public class MuteScreen extends Screen {
 
         addCardsAndNav(left, top, panelWidth, panelHeight);
     }
+
     private void addCardsAndNav(int left, int top, int panelWidth, int panelHeight) {
         List<MuteConfig.MuteRule> filtered = getFilteredRules();
         int totalPages = Math.max(1, (int) Math.ceil((double) filtered.size() / ITEMS_PER_PAGE));
@@ -225,6 +226,14 @@ public class MuteScreen extends Screen {
                 cmd = cmd.substring(1);
             }
             client.getConnection().sendCommand(cmd);
+
+            PunishmentHistory.add(
+                    isBanMode() ? "ban" : "mute",
+                    targetPlayer,
+                    rule.number,
+                    finalDurationLabel,
+                    rule.reason
+            );
 
             String feedback = config.localChatFormat
                     .replace("{player}", targetPlayer)
