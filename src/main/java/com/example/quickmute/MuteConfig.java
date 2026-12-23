@@ -15,6 +15,7 @@ public class MuteConfig {
     private static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir().resolve("quickmute.json");
 
     public String localChatFormat = "§a[QuickMute] §fВы наказали §e{player} §fна §c{durationLabel} §fпо пункту §e{number} §7({reason})";
+    public String accentTheme = "purple"; // "purple", "cyan", "green"
     public List<MuteRule> rules = new ArrayList<>();
 
     public static class MuteRule {
@@ -40,7 +41,15 @@ public class MuteConfig {
     public static MuteConfig load() {
         if (Files.exists(CONFIG_PATH)) {
             try {
-                return GSON.fromJson(Files.readString(CONFIG_PATH), MuteConfig.class);
+                MuteConfig loaded = GSON.fromJson(Files.readString(CONFIG_PATH), MuteConfig.class);
+                if (loaded != null) {
+                    if (loaded.rules == null) loaded.rules = new ArrayList<>();
+                    if (loaded.accentTheme == null || loaded.accentTheme.isEmpty()) loaded.accentTheme = "purple";
+                    if (loaded.localChatFormat == null) {
+                        loaded.localChatFormat = "§a[QuickMute] §fВы наказали §e{player} §fна §c{durationLabel} §fпо пункту §e{number} §7({reason})";
+                    }
+                    return loaded;
+                }
             } catch (Exception e) {
                 e.printStackTrace();
             }
@@ -57,6 +66,14 @@ public class MuteConfig {
         } catch (IOException e) {
             e.printStackTrace();
         }
+    }
+
+    public void resetToDefault() {
+        MuteConfig def = createDefault();
+        this.localChatFormat = def.localChatFormat;
+        this.accentTheme = def.accentTheme;
+        this.rules = def.rules;
+        save();
     }
 
     private static MuteConfig createDefault() {
