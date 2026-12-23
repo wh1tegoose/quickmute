@@ -15,11 +15,13 @@ import java.util.stream.Collectors;
 
 public class RulesManagerScreen extends Screen {
     private final MuteConfig config;
-    private String activeTab = "rules"; // "rules", "general", "history"
+    private String activeTab = "rules"; // "rules", "general", "binder", "history"
     private String searchQuery = "";
     private String typeFilter = "all"; // "all", "mute", "ban"
+    private String targetPlayer = "";
     private EditBox searchBox;
     private EditBox chatFormatBox;
+    private EditBox playerBox;
     private int currentPage = 0;
     private boolean confirmReset = false;
     private String statusMessage = "";
@@ -94,6 +96,9 @@ public class RulesManagerScreen extends Screen {
         String prevQuery = searchBox != null ? searchBox.getValue() : searchQuery;
         boolean hadSearchFocus = searchBox != null && searchBox.isFocused();
         String prevFormat = chatFormatBox != null ? chatFormatBox.getValue() : config.localChatFormat;
+        if (playerBox != null) {
+            targetPlayer = playerBox.getValue();
+        }
 
         this.clearWidgets();
 
@@ -102,7 +107,7 @@ public class RulesManagerScreen extends Screen {
         int contentLeft = left + SIDEBAR_WIDTH;
         int contentWidth = PANEL_WIDTH - SIDEBAR_WIDTH;
 
-        // Левый сайдбар: Правила / Основное / История
+        // Левый сайдбар
         this.addRenderableWidget(new SidebarTabButton(
                 left + 8, top + 74, SIDEBAR_WIDTH - 16, 24,
                 "Правила", "rules".equals(activeTab), sidebarBg(), sidebarActiveBg(), accentColor(), () -> {
@@ -124,6 +129,16 @@ public class RulesManagerScreen extends Screen {
 
         this.addRenderableWidget(new SidebarTabButton(
                 left + 8, top + 134, SIDEBAR_WIDTH - 16, 24,
+                "Биндер", "binder".equals(activeTab), sidebarBg(), sidebarActiveBg(), accentColor(), () -> {
+            activeTab = "binder";
+            currentPage = 0;
+            confirmReset = false;
+            statusMessage = "";
+            rebuildUI();
+        }));
+
+        this.addRenderableWidget(new SidebarTabButton(
+                left + 8, top + 164, SIDEBAR_WIDTH - 16, 24,
                 "История", "history".equals(activeTab), sidebarBg(), sidebarActiveBg(), accentColor(), () -> {
             activeTab = "history";
             currentPage = 0;
@@ -140,10 +155,110 @@ public class RulesManagerScreen extends Screen {
 
         if ("general".equals(activeTab)) {
             buildGeneralTab(contentLeft, top, contentWidth, prevFormat);
+        } else if ("binder".equals(activeTab)) {
+            buildBinderTab(contentLeft, top, contentWidth);
         } else if ("history".equals(activeTab)) {
             buildHistoryTab(contentLeft, top, contentWidth);
         } else {
             buildRulesTab(contentLeft, top, contentWidth, prevQuery, hadSearchFocus);
+        }
+    }
+
+    private void buildBinderTab(int contentLeft, int top, int contentWidth) {
+        if (config.binds == null) {
+            config.binds = new java.util.ArrayList<>();
+        }
+
+        playerBox = new EditBox(this.font, contentLeft + 14, top + 38, 170, 20, Component.literal("Ник"));
+        playerBox.setMaxLength(32);
+        playerBox.setHint(Component.literal("§8Ник игрока ({player})"));
+        playerBox.setValue(targetPlayer);
+        this.addRenderableWidget(playerBox);
+
+        this.addRenderableWidget(new SimpleButton(
+                contentLeft + contentWidth - 102, top + 38, 88, 20,
+                "+ Бинд", true, 0xFF4ADE80, () -> {
+            MuteConfig.MacroBind newBind = new MuteConfig.MacroBind("Новый бинд", "msg {player} ");
+            Minecraft.getInstance().setScreen(new BinderEditScreen(this, config, newBind, true));
+        }));
+
+        List<MuteConfig.MacroBind> binds = config.binds;
+        int totalPages = Math.max(1, (int) Math.ceil((double) binds.size() / ITEMS_PER_PAGE));
+        if (currentPage >= totalPages) currentPage = totalPages - 1;
+        if (currentPage < 0) currentPage = 0;
+
+        int listTop = top + 68;
+        int rowHeight = 25;
+        int spacing = 4;
+        int startIndex = currentPage * ITEMS_PER_PAGE;
+
+        for (int i = 0; i < ITEMS_PER_PAGE; i++) {
+            int idx = startIndex + i;
+            if (idx >= binds.size()) break;
+
+            MuteConfig.MacroBind bind = binds.get(idx);
+            int y = listTop + i * (rowHeight + spacing);
+            String title = (bind.title != null ? bind.title : "Бинд") + " — " + (bind.command != null ? bind.command : "");
+            if (title.length() > 44) {
+                title = title.substring(0, 41) + "...";
+            }
+
+            int rowWidth = contentWidth - 144;
+
+            // Клик по строке выполняет команду
+            this.addRenderableWidget(new RuleRowButton(
+                    contentLeft + 14, y, rowWidth, rowHeight,
+                    title, accentColor(), () -> executeBind(bind)
+            ));
+
+            this.addRenderableWidget(new SimpleButton(
+                    contentLeft + 18 + rowWidth, y, 54, rowHeight,
+                    "Изм.", true, 0xFF38BDF8,
+                    () -> Minecraft.getInstance().setScreen(new BinderEditScreen(this, config, bind, false))
+            ));
+
+            this.addRenderableWidget(new SimpleButton(
+                    contentLeft + 76 + rowWidth, y, 54, rowHeight,
+                    "Удал.", true, 0xFFFF5555, () -> {
+                binds.remove(bind);
+                config.save();
+                QuickMuteClient.CONFIG = config;
+                rebuildUI();
+            }));
+        }
+
+        int navY = top + PANEL_HEIGHT - 34;
+        this.addRenderableWidget(new SimpleButton(contentLeft + 14, navY, 78, 20, "< Назад", currentPage > 0, accentColor(), () -> {
+            if (currentPage > 0) {
+                currentPage--;
+                rebuildUI();
+            }
+        }));
+        this.addRenderableWidget(new SimpleButton(contentLeft + contentWidth - 92, navY, 78, 20, "Вперёд >", currentPage < totalPages - 1, accentColor(), () -> {
+            if (currentPage < totalPages - 1) {
+                currentPage++;
+                rebuildUI();
+            }
+        }));
+    }
+
+    private void executeBind(MuteConfig.MacroBind bind) {
+        String nick = playerBox != null ? playerBox.getValue().trim() : targetPlayer.trim();
+        String cmd = (bind.command != null ? bind.command : "")
+                .replace("{player}", nick)
+                .replaceAll("\\s+", " ")
+                .trim();
+        if (cmd.startsWith("/")) {
+            cmd = cmd.substring(1);
+        }
+        if (cmd.isEmpty()) {
+            statusMessage = "§cПустая команда бинда";
+            return;
+        }
+        Minecraft client = Minecraft.getInstance();
+        if (client.player != null && client.getConnection() != null) {
+            client.getConnection().sendCommand(cmd);
+            statusMessage = "§aВыполнено: /" + cmd;
         }
     }
 
@@ -396,10 +511,14 @@ public class RulesManagerScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (!"rules".equals(activeTab) && !"history".equals(activeTab)) {
+        if ("general".equals(activeTab)) {
             return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
         }
-        int size = "history".equals(activeTab) ? PunishmentHistory.getAll().size() : getFilteredRules().size();
+        int size = switch (activeTab) {
+            case "history" -> PunishmentHistory.getAll().size();
+            case "binder" -> config.binds != null ? config.binds.size() : 0;
+            default -> getFilteredRules().size();
+        };
         int totalPages = Math.max(1, (int) Math.ceil((double) size / ITEMS_PER_PAGE));
         if (scrollY < 0 && currentPage < totalPages - 1) {
             currentPage++;
@@ -452,6 +571,16 @@ public class RulesManagerScreen extends Screen {
             if (!statusMessage.isEmpty()) {
                 graphics.text(this.font, statusMessage, contentLeft + 14, top + 252, 0xFFFFFFFF, false);
             }
+        } else if ("binder".equals(activeTab)) {
+            int count = config.binds != null ? config.binds.size() : 0;
+            graphics.text(this.font, "§fGoose Tools §8• §fБиндер", contentLeft + 14, top + 11, 0xFFFFFFFF, false);
+            graphics.text(this.font, "§7Бинд-команд: §f" + count, contentLeft + 142, top + 11, 0xFFCCCCCC, false);
+            if (!statusMessage.isEmpty()) {
+                graphics.text(this.font, statusMessage, contentLeft + 194, top + 43, 0xFFFFFFFF, false);
+            }
+            int totalPages = Math.max(1, (int) Math.ceil((double) count / ITEMS_PER_PAGE));
+            graphics.centeredText(this.font, "§7Стр. §f" + (currentPage + 1) + " §7/ §f" + totalPages + " §8(скролл)",
+                    contentLeft + contentWidth / 2, top + PANEL_HEIGHT - 28, 0xFFDDDDDD);
         } else if ("history".equals(activeTab)) {
             List<PunishmentHistory.Entry> entries = PunishmentHistory.getAll();
             graphics.text(this.font, "§fGoose Tools §8• §fИстория", contentLeft + 14, top + 11, 0xFFFFFFFF, false);
