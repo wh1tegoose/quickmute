@@ -20,8 +20,8 @@ public class RulesManagerScreen extends Screen {
     private EditBox searchBox;
     private int currentPage = 0;
 
-    private static final int PANEL_WIDTH = 496;
-    private static final int PANEL_HEIGHT = 304;
+    private static final int PANEL_WIDTH = 516;
+    private static final int PANEL_HEIGHT = 310;
     private static final int SIDEBAR_WIDTH = 116;
     private static final int ITEMS_PER_PAGE = 6;
 
@@ -163,19 +163,45 @@ public class RulesManagerScreen extends Screen {
             String customBadge = rule.customTime ? " • свой срок" : "";
 
             String title = tag + num + " — " + rsn + " (" + dur + customBadge + ")";
-            if (title.length() > 54) {
-                title = title.substring(0, 51) + "...";
+            if (title.length() > 50) {
+                title = title.substring(0, 47) + "...";
             }
+
+            int rowWidth = contentWidth - 144;
 
             // Клик по карточке открывает RuleEditScreen
             this.addRenderableWidget(new RuleRowButton(
-                    contentLeft + 14, y, contentWidth - 88, rowHeight,
+                    contentLeft + 14, y, rowWidth, rowHeight,
                     title, accent, () -> Minecraft.getInstance().setScreen(new RuleEditScreen(this, config, rule, false))
             ));
 
+            // Кнопка дублирования правила
+            this.addRenderableWidget(new SimpleButton(
+                    contentLeft + 18 + rowWidth, y, 54, rowHeight,
+                    "Копия", true, 0xFF38BDF8, () -> {
+                MuteConfig.MuteRule copy = new MuteConfig.MuteRule(
+                        rule.type,
+                        rule.number,
+                        rule.reason,
+                        rule.duration,
+                        rule.durationLabel,
+                        rule.command,
+                        rule.customTime
+                );
+                int insertIndex = config.rules.indexOf(rule);
+                if (insertIndex >= 0 && insertIndex + 1 <= config.rules.size()) {
+                    config.rules.add(insertIndex + 1, copy);
+                } else {
+                    config.rules.add(copy);
+                }
+                config.save();
+                QuickMuteClient.CONFIG = config;
+                rebuildUI();
+            }));
+
             // Кнопка удаления
             this.addRenderableWidget(new SimpleButton(
-                    contentLeft + contentWidth - 68, y, 54, rowHeight,
+                    contentLeft + 76 + rowWidth, y, 54, rowHeight,
                     "Удалить", true, 0xFFFF5555, () -> {
                 config.rules.remove(rule);
                 config.save();
@@ -198,6 +224,23 @@ public class RulesManagerScreen extends Screen {
                 rebuildUI();
             }
         }));
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        List<MuteConfig.MuteRule> filtered = getFilteredRules();
+        int totalPages = Math.max(1, (int) Math.ceil((double) filtered.size() / ITEMS_PER_PAGE));
+        if (scrollY < 0 && currentPage < totalPages - 1) {
+            currentPage++;
+            rebuildUI();
+            return true;
+        }
+        if (scrollY > 0 && currentPage > 0) {
+            currentPage--;
+            rebuildUI();
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     @Override
@@ -242,7 +285,7 @@ public class RulesManagerScreen extends Screen {
         }
 
         int totalPages = Math.max(1, (int) Math.ceil((double) filtered.size() / ITEMS_PER_PAGE));
-        graphics.centeredText(this.font, "§7Стр. §f" + (currentPage + 1) + " §7/ §f" + totalPages,
+        graphics.centeredText(this.font, "§7Стр. §f" + (currentPage + 1) + " §7/ §f" + totalPages + " §8(скролл)",
                 contentLeft + contentWidth / 2, top + PANEL_HEIGHT - 28, 0xFFDDDDDD);
 
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
