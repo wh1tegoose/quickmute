@@ -35,7 +35,7 @@ public class RulesManagerScreen extends Screen {
     private static final int PANEL_BORDER = 0xCC7C3AED;
 
     public RulesManagerScreen(MuteConfig config) {
-        super(Component.literal("Управление правилами"));
+        super(Component.literal("Goose Tools — Правила"));
         this.config = config;
     }
 
@@ -69,7 +69,7 @@ public class RulesManagerScreen extends Screen {
 
         // Левый сайдбар: пока только активное отделение "Правила"
         this.addRenderableWidget(new SidebarTabButton(
-                left + 8, top + 72, SIDEBAR_WIDTH - 16, 24,
+                left + 8, top + 76, SIDEBAR_WIDTH - 16, 24,
                 "Правила", true, () -> {
             typeFilter = "all";
             currentPage = 0;
@@ -157,7 +157,9 @@ public class RulesManagerScreen extends Screen {
             String tag = isBan ? "[БАН] " : "[МУТ] ";
             String num = rule.number != null && !rule.number.isEmpty() ? rule.number : "?";
             String rsn = rule.reason != null ? rule.reason : "";
-            String dur = rule.durationLabel != null && !rule.durationLabel.isEmpty() ? rule.durationLabel : (rule.duration != null ? rule.duration : "");
+            String dur = rule.durationLabel != null && !rule.durationLabel.isEmpty()
+                    ? rule.durationLabel
+                    : (rule.duration != null ? rule.duration : "");
             String customBadge = rule.customTime ? " • свой срок" : "";
 
             String title = tag + num + " — " + rsn + " (" + dur + customBadge + ")";
@@ -210,22 +212,29 @@ public class RulesManagerScreen extends Screen {
         graphics.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, CONTENT_BG);
         graphics.outline(left, top, PANEL_WIDTH, PANEL_HEIGHT, PANEL_BORDER);
 
-        // Левый сайдбар
+        // Левый сайдбар (в стиле Admin Tools, но Goose Tools)
         graphics.fill(left + 1, top + 1, contentLeft, top + PANEL_HEIGHT - 1, SIDEBAR_BG);
-        graphics.fill(left + 1, top + 1, contentLeft, top + 58, SIDEBAR_HEADER_BG);
+        graphics.fill(left + 1, top + 1, contentLeft, top + 62, SIDEBAR_HEADER_BG);
         graphics.fill(contentLeft, top + 1, contentLeft + 1, top + PANEL_HEIGHT - 1, SIDEBAR_BORDER);
 
-        graphics.centeredText(this.font, "§f§lQuickMute", left + SIDEBAR_WIDTH / 2, top + 16, 0xFFFFFFFF);
-        graphics.centeredText(this.font, "§dВерсия 1.0.8", left + SIDEBAR_WIDTH / 2, top + 32, 0xFFE9D5FF);
+        int gx = left + SIDEBAR_WIDTH / 2 - 4;
+        int gy = top + 7;
+        graphics.fill(gx + 4, gy, gx + 8, gy + 3, 0xFFFFFFFF);
+        graphics.fill(gx + 8, gy + 1, gx + 11, gy + 2, 0xFFFBBF24);
+        graphics.fill(gx + 3, gy + 3, gx + 7, gy + 7, 0xFFFFFFFF);
+        graphics.fill(gx + 1, gy + 5, gx + 7, gy + 8, 0xFFE9D5FF);
+
+        graphics.centeredText(this.font, "§f§lGoose Tools", left + SIDEBAR_WIDTH / 2, top + 20, 0xFFFFFFFF);
+        graphics.centeredText(this.font, "§dВерсия 1.0.8", left + SIDEBAR_WIDTH / 2, top + 36, 0xFFE9D5FF);
 
         // Верхняя панель контента
         graphics.fill(contentLeft + 1, top + 1, left + PANEL_WIDTH - 1, top + 30, TOPBAR_BG);
         graphics.fill(contentLeft + 1, top + 30, left + PANEL_WIDTH - 1, top + 31, 0xFF3B2F54);
 
         List<MuteConfig.MuteRule> filtered = getFilteredRules();
-        graphics.text(this.font, "§fПравила", contentLeft + 14, top + 11, 0xFFFFFFFF, false);
+        graphics.text(this.font, "§fGoose Tools §8• §fПравила", contentLeft + 14, top + 11, 0xFFFFFFFF, false);
         graphics.text(this.font, "§7Показано: §f" + filtered.size() + " §7/ §f" + config.rules.size(),
-                contentLeft + 84, top + 11, 0xFFCCCCCC, false);
+                contentLeft + 142, top + 11, 0xFFCCCCCC, false);
 
         if (filtered.isEmpty()) {
             graphics.centeredText(this.font, "§7Правила по текущему фильтру не найдены",
