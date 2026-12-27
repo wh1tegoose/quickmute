@@ -17,8 +17,8 @@ public class QuickMuteClient implements ClientModInitializer {
         CONFIG = MuteConfig.load();
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
-            dispatcher.register(buildCommand("m", "mute"));
-            dispatcher.register(buildCommand("ban", "ban"));
+            dispatcher.register(buildCommand("goosemute", "mute"));
+            dispatcher.register(buildCommand("gooseban", "ban"));
             dispatcher.register(ClientCommands.literal("rules")
                     .executes(ctx -> {
                         Minecraft client = ctx.getSource().getClient();
